@@ -1,0 +1,30 @@
+name: Make Short
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Identifiant du Short (dossier jobs/<id>)"
+        required: true
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      JOB_ID: ${{ inputs.job_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install edge-tts
+      - run: python make_short.py "$JOB_ID"
+      - name: Commit video and clean job files
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git rm -r -q "jobs/$JOB_ID"
+          git add "out/$JOB_ID.mp4"
+          git commit -m "Short $JOB_ID built"
+          git pull --rebase
+          git push
